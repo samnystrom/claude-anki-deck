@@ -9,31 +9,31 @@ Ask an LLM to "make flashcards from this chapter" and you tend to get cards that
 
 ## Before and after
 
-**Before:** ask for flashcards on Stokes's theorem and you typically get a card like this:
+**Before:** ask for flashcards on Bayes' rule and you typically get a card like this:
 
-> **Q:** What does Stokes's theorem state?
+> **Q:** What is Bayes' rule?
 >
-> **A:** Let $S$ be a bounded, piecewise smooth, oriented surface whose boundary $\partial S$ consists of finitely many piecewise smooth simple closed curves oriented consistently with $S$, and let $\vec F$ be a $C^1$ vector field on an open set containing $S$. Then $`\oint_{\partial S}\vec F\cdot d\vec s=\iint_S\nabla\times\vec F\cdot d\vec S.`$
-
-**A:** Let $S$ be a bounded, piecewise smooth, oriented surface whose boundary $\partial S$ consists of finitely many piecewise smooth simple closed curves oriented consistently with $S$, and let $\vec F$ be a $C^1$ vector field on an open set containing $S$. Then $`\oint_{\partial S}\vec F\cdot d\vec s=\iint_S\nabla\times\vec F\cdot d\vec S.`$
+> **A:** If B₁, …, Bₙ form a partition of the outcome space and A is an event with P(A) > 0, then P(Bᵢ | A) = P(A | Bᵢ) P(Bᵢ) / [P(A | B₁) P(B₁) + ⋯ + P(A | Bₙ) P(Bₙ)]. The P(Bᵢ) are the prior probabilities, the P(A | Bᵢ) are the likelihoods, and the P(Bᵢ | A) are the posterior probabilities.
+>
+> **A:** If $`B_1, \dots, B_n`$ form a partition of the outcome space and $A$ is an event with $P(A)>0$, then $`P(B_i|A) = P(A|B_i)P(B_i) / [P(A|B_1)P(B_1) + \cdots + P(A|B_n)P(B_n)]`$. The $`P(B_i)`$ are the prior probabilities, the $`P(A|B_i)`$ are the likelihoods, and the $`P(B_i|A)`$ are the posterior probabilities.
 
 It's correct, but it can't be reviewed in a few seconds, and it's hard to say whether you got it right.
 
-**After:** this skill splits the same material into short cards, each testing one idea. These come from a deck it built from a vector calculus textbook:
+**After:** this skill splits the same material into short cards, each testing one idea. These come from a deck it built from a probability textbook:
 
 | Prompt | Answer | Kind |
 |---|---|---|
-| Stokes: $`\oint_{\partial S}\vec F\cdot d\vec s=`$? | $`\iint_S(\nabla\times\vec F)\cdot d\vec S`$ | Theorem |
-| $`\dfrac{-y\,\vec\imath+x\,\vec\jmath}{x^2+y^2}`$ on the unit disk: curl $\vec 0$, circulation $2\pi$. Why no contradiction with Stokes? | It's undefined at the origin, which lies on $S$. | Hypothesis |
-| Stokes: $`\iint_S\nabla\times\vec F\cdot d\vec S`$ and $`\oint_{\partial S}\vec F\cdot d\vec s`$ both look hard. Strategy? | Swap $S$ for a simpler surface with the same boundary and direction (often a flat disk). | Procedure |
-| Stokes intuition: add circulations around tiny patches tiling $S$. Why does only $\partial S$ survive? | Shared interior edges are traversed both ways and cancel. | Intuition |
-| Stokes with $`\vec F=\nabla f`$: value of both sides? | $0$: $`\nabla\times\nabla f=\vec 0`$, and $`\oint\nabla f\cdot d\vec s=0`$. | Connection |
+| Bayes' rule goal: the posteriors are expressed in terms of which two inputs? | The priors and the likelihoods. | Theorem |
+| Rare disease, reliable test: why can a positive result still leave the disease unlikely? (reason) | Low prior (base rate): false positives from the many healthy people are comparable in number to true positives from the few diseased. | Intuition |
+| Bayes-type problem with no stated prior: answering with equal likelihood of each first-stage result silently assumes what? | That every first-stage result was equally likely a priori. | Pitfall |
+| Sequential updating with Bayes' rule: what serves as the prior for the next observation? | The posterior from the previous observation. | Procedure |
+| Bayes' rule: which reduced versions of the priors and likelihoods are sufficient? (odds form) | Only the prior odds ratios and the likelihood ratios. | Connection |
 
 Each one reads in a few seconds. Some go beyond the text: procedures the book leaves implicit, and connections between sections.
 
 ## Results
 
-On that deck (about 1,000 cards across nine textbook sections), the average review time fell from 20–25 seconds per card to about 14, after a rewrite using the rules this skill now follows. In testing, the ambiguity check caught both of the bad cards planted in a sample to test it.
+On a deck built from a vector calculus textbook (about 1,000 cards across nine sections), the average review time fell from 20–25 seconds per card to about 14, after a rewrite using the rules this skill now follows. In testing, the ambiguity check caught both of the bad cards planted in a sample to test it.
 
 ## Install
 
