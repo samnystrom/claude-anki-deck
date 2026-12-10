@@ -5,7 +5,7 @@
 
 A Claude Code skill that turns textbooks, lecture slides, papers and notes into Anki decks. It can also take over a deck you already have and clean it up, without losing your review history.
 
-Ask an LLM to "make flashcards from this chapter" and you tend to get cards that are wordy, ambiguous and redundant. You pay for that on every review, for as long as you keep the deck. This skill does more work up front so you pay less later. It maps the source into a graph of atomic claims, writes cards from that graph following Andy Matuschak's [prompt-writing principles](https://andymatuschak.org/prompts), checks every card for ambiguity, and then uses your own review data to decide which cards are worth keeping active.
+Ask an LLM to "make flashcards from this chapter" and you tend to get cards that are wordy, ambiguous and redundant. You pay for that on every review, for as long as you keep the deck. This skill does more work up front so you pay less later. It maps the source into a graph of atomic claims, writes cards from that graph following Andy Matuschak's [prompt-writing principles](https://andymatuschak.org/prompts), checks every card for ambiguity, and then uses your own review data to decide which cards to keep active.
 
 ## Before and after
 
@@ -74,7 +74,7 @@ You get a deck folder containing:
 
 A full run spawns many subagents, and on a long source it can use a lot of tokens. Per-stage cost hasn't been measured yet; each run logs its usage to `checks/usage.jsonl`.
 
-It should still cost far less than pasting a whole PDF into a conversation and asking for flashcards. In that approach, an expensive model holds the entire source in context, and every follow-up message sends it again. Here, small and cheap models do the bulk reading and checking, and a medium model writes the graph and the cards. The top-level agent only reads compact summaries, and scripts do the mechanical checks.
+It should still cost far less than pasting a PDF into a conversation and asking for flashcards. In that approach, an expensive model has the full source in its context, and every follow-up message sends it again. Here, small and cheap models do the bulk reading and checking, and a medium model writes the graph and the cards. The top-level agent only reads compact summaries, and scripts do the mechanical checks.
 
 ## How it works
 
@@ -85,7 +85,7 @@ It should still cost far less than pasting a whole PDF into a conversation and a
 5. **Build:** scripts lint the cards, check that they cover the graph, and build the `.apkg`.
 6. **Tiers (optional):** after you review a sample of about 50 cards, a script uses your FSRS data to chart value against review time. You then choose which cards are core, extra or cut.
 
-You choose which models fill the large, medium and small tiers, so the skill isn't tied to particular models. `SKILL.md` describes the workflow, `references/` holds the subagent briefs and the graph schema, and `scripts/deckkit.py` and `scripts/frontier.py` do the mechanical work.
+You choose which models fill the large, medium and small tiers, so the skill isn't tied to particular models. `SKILL.md` describes the workflow, `references/` holds the subagent briefs and the graph schema, and `scripts/deckkit.py` and `scripts/frontier.py` handle linting, building and the frontier.
 
 ## Status
 
