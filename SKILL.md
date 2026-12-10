@@ -11,7 +11,7 @@ Turn source material into cards that are **focused**, **precise** and quick to r
 Before starting, show the user a short description of the process, adapted to their request. For example:
 
 > Here's how I'll build your deck:
-> 1. A few setup questions: the source, what you already know, exam or understanding, scope, and which models to use.
+> 1. A few setup questions: the source, what you already know, exam or understanding, scope, where to keep the deck folder, and which models to use.
 > 2. Cheaper agents turn each section into notes, then into a graph of atomic facts, procedures and connections. **You see a summary of each graph before any cards are written.**
 > 3. Cards are written from the graph. One section comes first, so **you can check the style** before the rest.
 > 4. A separate agent sees only each card's question, to catch ambiguity, and flagged cards are fixed.
@@ -123,7 +123,7 @@ Ask the user:
 1. **Source and units.** What material, split into which units? Default: one lecture or section per unit, split if it runs over about 25 pages or 40 slides. Each unit becomes a subdeck.
 2. **Assumed background and mode.** What does the learner already know? That material is skipped as known. Is this **first learning** or **review**? Review allows terser fronts with less explanation, but **never less coverage**.
 3. **Purpose.** Exam performance, deep understanding, or both? This affects which claims earn cards.
-4. **Deck name, and whether a deck already exists.** If one exists, follow *Revising an existing deck* below.
+4. **Deck name and folder, and whether a deck already exists.** Default folder: `<deck-name>` (lowercase, hyphenated) in the current working directory. If a deck exists, follow *Revising an existing deck* below.
 5. **Scope defaults.** Confirm or change these:
    - No cards about specific worked examples. Card the general procedures and patterns the examples illustrate.
    - **Named or reusable results** that happen to appear inside an example are facts and get cards.
@@ -326,7 +326,7 @@ Tiers are applied by **suspending** cards in Anki, so nothing is deleted, and bo
 ## Adopting and revising an existing deck
 Use this when the deck already exists, whether the skill built it or not. Its cards already carry review history, so **the history rules below apply from the first step.**
 
-1. **Sync from Anki first, every time.** The user may have edited cards in Anki since the last build, and a build from stale files would overwrite those edits. Ask the user for their Anki **profile** and the **root deck** name, and take a **snapshot**: `python3 <skill>/scripts/deckkit.py snapshot --profile ~/.local/share/Anki2/<profile> --out <file>`. It uses sqlite's backup API, which includes the WAL, so it is correct even while Anki is open. Never copy `collection.anki2` by hand.
+1. **Sync from Anki first, every time.** The user may have edited cards in Anki since the last build, and a build from stale files would overwrite those edits. Ask the user for their Anki **profile**, the **root deck** name and where to keep the deck folder (default as in stage 1), and take a **snapshot**: `python3 <skill>/scripts/deckkit.py snapshot --profile ~/.local/share/Anki2/<profile> --out <file>`. It uses sqlite's backup API, which includes the WAL, so it is correct even while Anki is open. Never copy `collection.anki2` by hand.
    - **First adoption:** `deckkit.py <deck> import --anki <snapshot> --root "<Deck name>"` (`--units-at-depth N` cuts unit paths at depth N below the root; the default is one unit per leaf subdeck; `--force` overwrites existing `cards/` files, so use it only on purpose). This creates `deck.json`, `cards/<unit>.jsonl` (one unit per subdeck) and `notetypes.json`. The original note types are preserved, so the rebuilt notes update in place.
    - **Later revisions:** `import --sync` merges Anki's current text into the card files by guid. It keeps `tests`, `answer_type`, `tier` and the rest, and reports notes that are new in Anki or have gone missing.
 2. **Source.** Extract it, or have notes taken, as in stage 1; of the stage 1 questions, ask only background and mode, purpose, scope and models. If there is no source, the graph builder works from the cards plus general knowledge of the subject and proposes the claims a complete treatment would include (`"src": "cards"` or `"inferred"`; `graph-brief.md`, *cards as source*).
