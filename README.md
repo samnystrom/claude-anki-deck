@@ -35,9 +35,23 @@ On a deck built from a vector calculus textbook (about 1,000 cards across nine s
 
 ## Install
 
+With git:
+
 ```sh
 git clone https://github.com/samnystrom/claude-anki-deck.git ~/.claude/skills/anki-deck
 ```
+
+Without git:
+
+1. [Download the ZIP](https://github.com/samnystrom/claude-anki-deck/archive/refs/heads/main.zip) and unzip it.
+2. Rename the unzipped folder from `claude-anki-deck-main` to `anki-deck`.
+3. Move it into the `.claude/skills` folder in your home folder, creating `skills` if it doesn't exist:
+   - macOS: `/Users/<you>/.claude/skills/`. In Finder, press Cmd+Shift+. to show hidden folders like `.claude`.
+   - Windows: `C:\Users\<you>\.claude\skills\`.
+   - Linux: `/home/<you>/.claude/skills/`. Press Ctrl+H in most file managers to show hidden folders.
+4. Check that `SKILL.md` is directly inside `anki-deck`, not inside another folder within it.
+
+Alternatively, you can ask Claude Code to install it for you: "Install the skill from https://github.com/samnystrom/claude-anki-deck". It can also install the Python requirements below.
 
 You need:
 - [Claude Code](https://claude.com/claude-code),
