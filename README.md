@@ -43,7 +43,7 @@ You need:
 - [Claude Code](https://claude.com/claude-code),
 - Anki desktop,
 - Python 3 with `genanki` (`pip install genanki`), to build the `.apkg`,
-- `mutool` (MuPDF), if your sources are PDFs,
+- `mutool` (MuPDF) or Poppler's `pdftoppm`/`pdftotext`, if your sources are PDFs,
 - FSRS turned on in Anki, only for the optional tiering step.
 
 ## Use
