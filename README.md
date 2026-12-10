@@ -15,7 +15,7 @@ Ask an LLM to "make flashcards from this chapter" and you tend to get cards that
 >
 > **A:** If B₁, …, Bₙ form a partition of the outcome space and A is an event with P(A) > 0, then P(Bᵢ | A) = P(A | Bᵢ) P(Bᵢ) / [P(A | B₁) P(B₁) + ⋯ + P(A | Bₙ) P(Bₙ)]. The P(Bᵢ) are the prior probabilities, the P(A | Bᵢ) are the likelihoods, and the P(Bᵢ | A) are the posterior probabilities.
 >
-> **A:** If $`B_1, \dots, B_n`$ form a partition of the outcome space and $A$ is an event with $P(A)>0$, then $`P(B_i|A) = P(A|B_i)P(B_i) / [P(A|B_1)P(B_1) + \cdots + P(A|B_n)P(B_n)]`$. The $`P(B_i)`$ are the prior probabilities, the $`P(A|B_i)`$ are the likelihoods, and the $`P(B_i|A)`$ are the posterior probabilities.
+> **A:** If $`B_1, \dots, B_n`$ form a partition of the outcome space and $A$ is an event with $P(A)>0$, then $`P(B_i|A) = \frac{P(A|B_i)P(B_i)}{P(A|B_1)P(B_1) + \cdots + P(A|B_n)P(B_n)}`$. The $`P(B_i)`$ are the prior probabilities, the $`P(A|B_i)`$ are the likelihoods, and the $`P(B_i|A)`$ are the posterior probabilities.
 
 It's correct, but it can't be reviewed in a few seconds, and it's hard to say whether you got it right.
 
