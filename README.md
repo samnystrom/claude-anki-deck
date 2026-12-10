@@ -1,4 +1,7 @@
-# anki-deck
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logos/banner-dark.svg">
+  <img src="logos/banner.svg" alt="/anki-deck: Any source in, a lean deck out." width="100%">
+</picture>
 
 A Claude Code skill that turns textbooks, lecture slides and notes into Anki decks you can actually review quickly. It also adopts and cleans up decks you already have, without losing review history.
 
