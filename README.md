@@ -13,7 +13,9 @@ Ask an LLM to "make flashcards from this chapter" and you tend to get cards that
 
 > **Q:** What does Stokes's theorem state?
 >
-> **A:** Let $S$ be a bounded, piecewise smooth, oriented surface whose boundary $\partial S$ consists of finitely many piecewise smooth simple closed curves oriented consistently with $S$, and let $\vec F$ be a $C^1$ vector field on an open set containing $S$. Then $\oint_{\partial S}\vec F\cdot d\vec s=\iint_S\nabla\times\vec F\cdot d\vec S$.
+> **A:** Let $S$ be a bounded, piecewise smooth, oriented surface whose boundary $\partial S$ consists of finitely many piecewise smooth simple closed curves oriented consistently with $S$, and let $\vec F$ be a $C^1$ vector field on an open set containing $S$. Then $`\oint_{\partial S}\vec F\cdot d\vec s=\iint_S\nabla\times\vec F\cdot d\vec S.`$
+
+**A:** Let $S$ be a bounded, piecewise smooth, oriented surface whose boundary $\partial S$ consists of finitely many piecewise smooth simple closed curves oriented consistently with $S$, and let $\vec F$ be a $C^1$ vector field on an open set containing $S$. Then $`\oint_{\partial S}\vec F\cdot d\vec s=\iint_S\nabla\times\vec F\cdot d\vec S.`$
 
 It's correct, but it can't be reviewed in a few seconds, and it's hard to say whether you got it right.
 
@@ -21,11 +23,11 @@ It's correct, but it can't be reviewed in a few seconds, and it's hard to say wh
 
 | Prompt | Answer | Kind |
 |---|---|---|
-| Stokes: $\oint_{\partial S}\vec F\cdot d\vec s=$? | $\iint_S(\nabla\times\vec F)\cdot d\vec S$ | Theorem |
-| $\dfrac{-y\,\vec\imath+x\,\vec\jmath}{x^2+y^2}$ on the unit disk: curl $\vec 0$, circulation $2\pi$. Why no contradiction with Stokes? | It's undefined at the origin, which lies on $S$. | Hypothesis |
-| Stokes: $\iint_S\nabla\times\vec F\cdot d\vec S$ and $\oint_{\partial S}\vec F\cdot d\vec s$ both look hard. Strategy? | Swap $S$ for a simpler surface with the same boundary and direction (often a flat disk). | Procedure |
+| Stokes: $`\oint_{\partial S}\vec F\cdot d\vec s=`$? | $`\iint_S(\nabla\times\vec F)\cdot d\vec S`$ | Theorem |
+| $`\dfrac{-y\,\vec\imath+x\,\vec\jmath}{x^2+y^2}`$ on the unit disk: curl $\vec 0$, circulation $2\pi$. Why no contradiction with Stokes? | It's undefined at the origin, which lies on $S$. | Hypothesis |
+| Stokes: $`\iint_S\nabla\times\vec F\cdot d\vec S`$ and $`\oint_{\partial S}\vec F\cdot d\vec s`$ both look hard. Strategy? | Swap $S$ for a simpler surface with the same boundary and direction (often a flat disk). | Procedure |
 | Stokes intuition: add circulations around tiny patches tiling $S$. Why does only $\partial S$ survive? | Shared interior edges are traversed both ways and cancel. | Intuition |
-| Stokes with $\vec F=\nabla f$: value of both sides? | $0$: $\nabla\times\nabla f=\vec 0$, and $\oint\nabla f\cdot d\vec s=0$. | Connection |
+| Stokes with $`\vec F=\nabla f`$: value of both sides? | $0$: $`\nabla\times\nabla f=\vec 0`$, and $`\oint\nabla f\cdot d\vec s=0`$. | Connection |
 
 Each one reads in a few seconds. Some go beyond the text: procedures the book leaves implicit, and connections between sections.
 
