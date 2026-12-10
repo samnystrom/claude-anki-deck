@@ -410,13 +410,16 @@ def cmd_validate(d, args):
             if rid not in claims and rid not in edges:
                 out.append(("WARN", r["_loc"], f"rating for unknown id {rid!r}"))
         need = [cid for cid in claims if claims[cid]["_unit"] == u and cid in tested and live_claim(claims[cid])]
+        # edges touching a retired claim are retired too: they need no rating
+        live_edge = lambda src, e: live_claim(claims[src]) and live_claim(claims[e["to"]])
         need += [eid for eid, (src, e) in edges.items() if claims[src]["_unit"] == u and is_edge_informative(e)
-                 and not e.get("skip") and (eid in tested)]
+                 and not e.get("skip") and live_edge(src, e) and (eid in tested)]
         for i in need:
             if i not in rated:
                 out.append(("WARN", rp.name, f"carded {i} has no rating"))
         for eid, (src, e) in edges.items():
-            if claims[src]["_unit"] == u and is_edge_informative(e) and not e.get("skip") and eid not in rated and eid not in need:
+            if (claims[src]["_unit"] == u and is_edge_informative(e) and not e.get("skip") and live_edge(src, e)
+                    and eid not in rated and eid not in need):
                 out.append(("WARN", rp.name, f"informative edge {eid} has no rating"))
     return report(out)
 
