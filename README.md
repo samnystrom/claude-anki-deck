@@ -3,9 +3,9 @@
   <img src="logos/banner.svg" alt="/anki-deck: Any source in, a lean deck out." width="100%">
 </picture>
 
-A Claude Code skill that turns textbooks, lecture slides, papers and notes into Anki decks. It can also take over a deck you already have and clean it up, without losing your review history.
+A skill for [Claude Code](https://claude.com/claude-code): instructions and scripts that Claude follows when you ask it for flashcards. It turns textbooks, lecture slides, papers and notes into Anki decks. It can also take over a deck you already have and clean it up, without losing your review history.
 
-Ask an LLM to "make flashcards from this chapter" and you tend to get cards that are wordy, ambiguous and redundant. You pay for that on every review, for as long as you keep the deck. This skill does more work up front so you pay less later. It maps the source into a graph of atomic claims, writes cards from that graph following Andy Matuschak's [prompt-writing principles](https://andymatuschak.org/prompts), checks every card for ambiguity, and then uses your own review data to decide which cards to keep active.
+Ask an LLM to "make flashcards from this chapter" and you tend to get cards that are wordy, ambiguous and redundant. You pay for that on every review, for as long as you keep the deck. This skill does more work up front so you pay less later. It maps the source into a claim graph (single-fact statements, linked by how they depend on each other), writes cards from that graph following Andy Matuschak's [prompt-writing principles](https://andymatuschak.org/prompts), checks every card for ambiguity, and then uses your own Anki review history to decide which cards to keep active.
 
 ## Before and after
 
@@ -28,10 +28,6 @@ It's correct, but it can't be reviewed in a few seconds, and it's hard to say wh
 | Bayes' rule: which reduced versions of the priors and likelihoods are sufficient? (odds form) | Only the prior odds ratios and the likelihood ratios. |
 
 Each one reads in a few seconds. Some go beyond the text: procedures the book leaves implicit, and connections between sections.
-
-## Results
-
-On a deck built from a vector calculus textbook (about 1,000 cards across nine sections), the average review time fell from 20–25 seconds per card to about 14, after a rewrite using the rules this skill now follows. In testing, the ambiguity check caught both of the bad cards planted in a sample to test it.
 
 ## Install
 
@@ -58,13 +54,13 @@ You need:
 - Anki desktop,
 - Python 3 with `genanki` (`pip install genanki`), to build the `.apkg`,
 - `mutool` (MuPDF) or Poppler's `pdftoppm`/`pdftotext`, if your sources are PDFs,
-- FSRS turned on in Anki, only for the optional tiering step.
+- FSRS (Anki's newer scheduler, turned on in deck options), only for the optional tiering step.
 
 ## Use
 
-Ask Claude for flashcards in plain words, for example "make an Anki deck from chapter 4 of this PDF" or "clean up my Spanish deck". The skill explains its plan and asks a few setup questions, including which models to use. It then checks in with you at three points: to review the claim graph, to look at sample cards, and to decide which cards to keep active.
+Ask Claude for flashcards in plain words, for example "make an Anki deck from chapter 4 of this PDF" or "clean up my Spanish deck", or type `/anki-deck`. The skill explains its plan and asks a few setup questions, including where to keep the deck and which models to use in the large, medium and small roles (for example Opus, Sonnet and Haiku). It then checks in with you at three points: to review the claim graph, to look at sample cards, and to decide which cards to keep active.
 
-You get a deck folder containing:
+The deck folder (by default, a new folder in the one you run Claude Code from) contains:
 - `graph/`: the claim graph for each unit, kept so later revisions can build on it,
 - `cards/`: the cards, one JSONL file per unit,
 - `build/<deck>.apkg`: import it in Anki with "Update notes: If newer". Card IDs stay fixed, so you can edit, rebuild and re-import without losing review history,
@@ -85,7 +81,7 @@ It should still cost far less than pasting a PDF into a conversation and asking 
 5. **Build:** scripts lint the cards, check that they cover the graph, and build the `.apkg`.
 6. **Tiers (optional):** after you review a sample of about 50 cards, a script uses your FSRS data to chart value against review time. You then choose which cards are core, extra or cut.
 
-You choose which models fill the large, medium and small tiers, so the skill isn't tied to particular models. `SKILL.md` describes the workflow, `references/` holds the subagent briefs and the graph schema, and `scripts/deckkit.py` and `scripts/frontier.py` handle linting, building and the frontier.
+You choose which models fill the large, medium and small roles, so the skill isn't tied to particular models. `SKILL.md` describes the workflow, `references/` holds the subagent briefs and the graph schema, and `scripts/deckkit.py` and `scripts/frontier.py` handle linting, building and the value-versus-review-time chart.
 
 ## Status
 
