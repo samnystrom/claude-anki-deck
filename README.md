@@ -10,8 +10,7 @@ It follows Andy Matuschak's [prompt-writing principles](https://andymatuschak.or
 ## Install
 
 ```sh
-git clone <this repo> ~/sources/anki-deck
-ln -s ~/sources/anki-deck ~/.claude/skills/anki-deck
+git clone https://github.com/samnystrom/claude-anki-deck.git ~/.claude/skills/anki-deck
 ```
 
 Requirements:
