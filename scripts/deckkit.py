@@ -10,7 +10,11 @@ Usage:
   deckkit.py DECK cards    [--units U ...] [--sample N]  compact card listing / random sample for spot checks
   deckkit.py DECK fronts   UNIT [--only FILE] [--out FILE]  shuffled card fronts for the blind check
   deckkit.py DECK build    [--out FILE]     write the .apkg (needs `genanki`); packs <img src> files from DECK/media/
-  deckkit.py DECK import   --anki COPY_OF_collection.anki2 --root "Deck::Name" [--units-at-depth N] [--sync] [--force]
+  deckkit.py DECK validate [--units U ...]  consistency check: skipped targets, malformed ids, answer types, duplicate guids,
+                                            missing/orphan ratings (exit 1 on errors)
+  deckkit.py snapshot --profile DIR --out FILE  consistent copy of DIR/collection.anki2 (sqlite backup, includes the WAL;
+                                            safe while Anki is open); use the copy for import and frontier.py
+  deckkit.py DECK import   --anki SNAPSHOT_OF_collection.anki2 --root "Deck::Name" [--units-at-depth N] [--sync] [--force]
                                             adopt an existing Anki deck (read-only), or merge later Anki edits (--sync)
 
 DECK is a folder with deck.json, graph/<unit>.jsonl, cards/<unit>.jsonl and optionally media/ (flat image files).
@@ -228,7 +232,8 @@ def norm_answer(c):
 
 
 def confusable_clusters(items):
-    """items: [(loc, normalized answer)]. Connected components of 'confusable' pairs, as lists of locs."""
+    """items: [(loc, normalized answer)]. Connected components of 'confusable' pairs, as lists of locs.
+    Confusable = the same symbols rearranged, or at least 16 characters long and 92% similar."""
     import difflib
     items = [(l, a) for l, a in items if len(a) >= 6]   # short fragments (\\partial D) aren't confusable answers
     sig = lambda a: Counter(re.sub(r"[+\-()·\d]", "", a))
@@ -243,9 +248,9 @@ def confusable_clusters(items):
             a, b = items[i][1], items[j][1]
             if a == b or items[i][0] == items[j][0]:
                 continue
-            # same symbols rearranged (N_x-M_y vs M_y-N_x), or long and nearly identical
-            if (sigs[i] and sigs[i] == sigs[j]) or (min(len(a), len(b)) >= 12
-                                                     and difflib.SequenceMatcher(None, a, b).ratio() >= 0.85):
+            # same symbols rearranged (N_x-M_y vs M_y-N_x), or long and almost identical
+            if (sigs[i] and sigs[i] == sigs[j]) or (min(len(a), len(b)) >= 16
+                                                     and difflib.SequenceMatcher(None, a, b).ratio() >= 0.92):
                 parent[find(i)] = find(j)
     comp = defaultdict(list)
     for i in range(len(items)):
@@ -337,12 +342,106 @@ def cmd_lint(d, args):
                     W.append("8+ words copied verbatim from the source: rephrase around the idea")
             out += [("ERROR", loc, e) for e in E] + [("WARN", loc, w) for w in W]
             unit_ans.setdefault(u, []).extend((loc, a) for a in norm_answer(c))
+    dismissed = []   # <deck>/checks/lint-dismissals.jsonl: {"cards": [guids], "reason": "..."}
+    dp = d / "checks" / "lint-dismissals.jsonl"
+    if dp.exists():
+        dismissed = [set(r.get("cards", [])) for r in read_jsonl(dp)]
+    loc_guid = {c["_loc"]: c.get("guid") for u in units for c in cards[u]}
     for u, its in unit_ans.items():
         for cl in confusable_clusters(its):
+            gs = {loc_guid.get(l) for l, _ in cl}
+            if None not in gs and any(gs <= ds for ds in dismissed):
+                continue
             out.append(("WARN", cl[0][0], "cards " + ", ".join(l for l, _ in cl) + " have confusable answers ("
                         + "; ".join(sorted({a for _, a in cl}, key=len)[:3])[:90] + "): anchor each answer to its meaning, "
                         "card the canonical form plus the rule that generates the variants, or add a discrimination card"))
     return report(out, getattr(args, "quiet", False))
+
+
+# ---------------------------------------------------------------- validate
+
+def cmd_validate(d, args):
+    """Consistency checks that agent summaries tend to miss. Errors exit 1."""
+    cfg, units, graph, cards = load_deck(d)
+    claims, edges, out = index_graph(graph)
+    out = [(s, l, m) for s, l, m in out if s == "ERROR"]   # `graph` reports the warnings
+    sel = [u for u in units if not getattr(args, "units", None) or u in args.units]
+    for u in units:
+        for r in graph[u]:
+            cid = r.get("id") or ""
+            if cid and not re.fullmatch(re.escape(u) + r"\.c\d+", cid):
+                out.append(("ERROR", r["_loc"], f"claim id {cid!r} is not <unit>.c<n> (unit {u})"))
+    for eid, (src, e) in edges.items():
+        if not e.get("rel") or e["to"] not in claims:
+            out.append(("ERROR", claims[src]["_loc"], f"edge id {eid!r} is not src>rel>dst with both ends existing"))
+    skipped = {cid for cid, r in claims.items() if r.get("skip")} | {eid for eid, (_, e) in edges.items() if e.get("skip")}
+    seen, tested = {}, set()
+    for u in units:
+        for c in cards[u]:
+            g = c.get("guid")
+            if g:
+                if g in seen and (u in sel or seen[g][0] in sel):
+                    out.append(("ERROR", c["_loc"], f"duplicate guid {g} (also {seen[g][1]})"))
+                seen.setdefault(g, (u, c["_loc"]))
+            if c.get("delete"):
+                continue
+            tested.update(tests_of(c))
+            if u not in sel:
+                continue
+            at = c.get("answer_type")
+            if at and at not in ANSWER_TYPES:
+                out.append(("ERROR", c["_loc"], f"answer_type {at!r} is not in the canonical list"))
+            for t in tests_of(c):
+                if t in claims or t in edges:
+                    if t in skipped:
+                        out.append(("ERROR", c["_loc"], f"tests {t}, which is marked skip (tiering would score the card as zero value)"))
+                elif ">" in t:
+                    out.append(("ERROR", c["_loc"], f"edge id {t!r} is not src>rel>dst with both ends existing"))
+                else:
+                    out.append(("ERROR", c["_loc"], f"claim id {t!r} is not an existing <unit>.c<n>"))
+    for u in sel:
+        rp = d / "frontier" / f"ratings-{u}.jsonl"
+        if not rp.exists():
+            continue
+        rated = set()
+        for r in read_jsonl(rp):
+            rid = r.get("id")
+            rated.add(rid)
+            if rid not in claims and rid not in edges:
+                out.append(("WARN", r["_loc"], f"rating for unknown id {rid!r}"))
+        need = [cid for cid in claims if claims[cid]["_unit"] == u and cid in tested and live_claim(claims[cid])]
+        need += [eid for eid, (src, e) in edges.items() if claims[src]["_unit"] == u and is_edge_informative(e)
+                 and not e.get("skip") and (eid in tested)]
+        for i in need:
+            if i not in rated:
+                out.append(("WARN", rp.name, f"carded {i} has no rating"))
+        for eid, (src, e) in edges.items():
+            if claims[src]["_unit"] == u and is_edge_informative(e) and not e.get("skip") and eid not in rated and eid not in need:
+                out.append(("WARN", rp.name, f"informative edge {eid} has no rating"))
+    return report(out)
+
+
+def cmd_snapshot(args):
+    """Copy <profile>/collection.anki2 with the sqlite backup API: includes the WAL, safe while Anki is open."""
+    src = Path(args.profile) / "collection.anki2"
+    if not src.exists():
+        sys.exit(f"{src} not found")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        out.unlink()
+    try:
+        a = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+        a.execute("select count(*) from sqlite_master").fetchone()
+    except sqlite3.Error:
+        a = sqlite3.connect(str(src))   # a read-only open can fail on a WAL file without write access to its -shm
+    b = sqlite3.connect(str(out))
+    with b:
+        a.backup(b)
+    n = b.execute("select count(*) from revlog").fetchone()[0]
+    a.close(); b.close()
+    print(f"snapshot of {src} -> {out} (revlog rows: {n})")
+    return 0
 
 
 # ---------------------------------------------------------------- coverage
@@ -1037,6 +1136,11 @@ def report(items, quiet=False):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if len(sys.argv) > 1 and sys.argv[1] == "snapshot":   # no deck folder
+        sp = argparse.ArgumentParser(prog="deckkit.py snapshot")
+        sp.add_argument("cmd"); sp.add_argument("--profile", required=True, help="Anki profile folder holding collection.anki2")
+        sp.add_argument("--out", required=True)
+        sys.exit(cmd_snapshot(sp.parse_args()))
     ap.add_argument("deck", type=Path)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("graph"); p.add_argument("--units", nargs="*"); p.add_argument("--full", action="store_true")
@@ -1050,15 +1154,16 @@ def main():
     p = sub.add_parser("cards"); p.add_argument("--units", nargs="*"); p.add_argument("--sample", type=int)
     p = sub.add_parser("fronts"); p.add_argument("unit"); p.add_argument("--only", help="file of guids to include")
     p.add_argument("--out")
+    p = sub.add_parser("validate"); p.add_argument("--units", nargs="*")
     p = sub.add_parser("build"); p.add_argument("--out")
-    p = sub.add_parser("import"); p.add_argument("--anki", required=True, help="COPY of collection.anki2 (opened read-only)")
+    p = sub.add_parser("import"); p.add_argument("--anki", required=True, help="snapshot of collection.anki2 (opened read-only)")
     p.add_argument("--root", required=True, help='Anki deck path, e.g. "Vector Calculus (Colley)"')
     p.add_argument("--units-at-depth", type=int, help="cut unit paths at this depth below the root (default: leaf decks)")
     p.add_argument("--sync", action="store_true", help="merge Anki edits into existing cards/ by guid")
     p.add_argument("--force", action="store_true", help="overwrite existing cards/ files")
     a = ap.parse_args()
     sys.exit({"graph": cmd_graph, "lint": cmd_lint, "coverage": cmd_coverage, "stamp": cmd_stamp, "cards": cmd_cards,
-              "fronts": cmd_fronts, "build": cmd_build, "import": cmd_import}[a.cmd](a.deck, a))
+              "fronts": cmd_fronts, "validate": cmd_validate, "build": cmd_build, "import": cmd_import}[a.cmd](a.deck, a))
 
 
 if __name__ == "__main__":

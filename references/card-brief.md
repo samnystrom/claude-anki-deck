@@ -23,7 +23,7 @@ You are writing the Anki cards for unit **`<unit-id>` (<unit title>)** of the de
    - The **front** must make the asked-for aspect and the answer type obvious on its own, with no reliance on an example, a figure or a neighboring card.
    - The **back** holds the core answer only. Any explanation goes in `extra`.
    - Don't add a `beyond-source` tag; the build derives it.
-   - Generate the file with a Python script so JSON and LaTeX escaping come out right.
+   - Generate the file with a Python script so JSON and LaTeX escaping come out right. Write any helper script as a **uniquely named file** `<deck>/checks/writer-<unit-id>-<purpose>.py` never in a shared scratch folder: parallel agents overwrote each other's helpers, and one ran another chapter's script.
 3. **Self-check.** Read your full card list as a learner meeting each card cold. Check each card for:
    - redundancy (can it be answered from another card?),
    - two-part fronts or answers,
@@ -34,7 +34,7 @@ You are writing the Anki cards for unit **`<unit-id>` (<unit title>)** of the de
    - context the card assumes but doesn't state.
 
    Fix what you find.
-4. Run, in order, `python3 <skill>/scripts/deckkit.py <deck> stamp --units <unit-id>`, then `lint --units <unit-id> --source <deck>/source`, then `coverage --units <unit-id>`. After any edit to the cards, run `stamp --units <unit-id>` again. Fix every lint error, re-running at most 3 times; report any that remain. Fix each warning that concerns your unit, or keep it and give the reason in your reply line.
+4. Run, in order, `python3 <skill>/scripts/deckkit.py <deck> stamp --units <unit-id>`, then `lint --units <unit-id> --source <deck>/source`, then `coverage --units <unit-id>` and `validate --units <unit-id>` (a card must never test a claim or edge you marked `skip`). After any edit to the cards, run `stamp --units <unit-id>` again. Fix every lint error, re-running at most 3 times; report any that remain. Fix each warning that concerns your unit, or keep it and give the reason in your reply line.
 
 **Constraints:** <user preferences>.
 

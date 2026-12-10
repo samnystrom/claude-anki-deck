@@ -16,7 +16,7 @@
   "models": {"large": "opus", "medium": "sonnet", "small": "haiku"}
 }
 ```
-- `flags` (optional) maps Anki flag numbers (1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple) to the user's meaning, e.g. `{"1": "low_value", "2": "ambiguous", "4": "unclear_answer"}`. Roles: `low_value`, `high_value`, `ambiguous`, `unclear_answer`. Default when absent: `{"1": "low_value", "3": "high_value"}`. `frontier.py calibrate` uses only the value roles; `frontier.py flags` lists the flagged cards by role into `checks/user-flags.jsonl`.
+- `flags` (optional) maps Anki flag numbers (1 red, 2 orange, 3 green, 4 blue, 5 pink, 6 turquoise, 7 purple) to the user's meaning, e.g. `{"1": "low_value", "2": "ambiguous", "4": "unclear_answer"}`. Roles: `low_value`, `high_value`, `ambiguous`, `unclear_answer`, `giveaway` (the prompt gives the answer away). Default when absent: `{"1": "low_value", "3": "high_value"}`. `frontier.py calibrate` uses only the value roles; `frontier.py flags` lists the flagged cards by role into `checks/user-flags.jsonl`.
 - `units` maps a unit ID to its subdeck path **below** the title. The build creates `<title>::<path>`.
 - Units are built in the order listed.
 

@@ -680,7 +680,7 @@ def spearman(a, b):
     return cov / math.sqrt(va * vb) if va > 0 and vb > 0 else 0.0
 
 
-FLAG_ROLES = ("low_value", "high_value", "ambiguous", "unclear_answer")
+FLAG_ROLES = ("low_value", "high_value", "ambiguous", "unclear_answer", "giveaway")
 DEFAULT_FLAGS = {1: "low_value", 3: "high_value"}
 
 
@@ -962,11 +962,13 @@ def cmd_sample(a):
     for cid, nid, ord_, queue, reps in con.execute("select id, nid, ord, queue, reps from cards"):
         by_nid[nid].append((cid, ord_, queue, reps))
     pool = defaultdict(list)          # tier -> [(answer_type, cid, queue, guid)]
+    unit_unstudied = []               # every unstudied card of the unit: (cid, queue)
     for c in cards[a.unit]:
         if c.get("delete") or c.get("guid") not in nid_of:
             continue
         for cid, ord_, queue, reps in by_nid[nid_of[c["guid"]]]:
             if reps == 0:
+                unit_unstudied.append((cid, queue))
                 pool[c.get("tier") or "untiered"].append((c.get("answer_type") or "?", cid, queue, c["guid"]))
     total = sum(len(v) for v in pool.values())
     if total == 0:
@@ -1000,6 +1002,17 @@ def cmd_sample(a):
           ", ".join(f"{t} {sum(1 for x in chosen if x[0] == t)}" for t in pool) + f"  -> {out}")
     print("In Anki: Browse, paste the search, select all, Toggle Suspend (Ctrl+J) to unsuspend:")
     print("  cid:" + ",".join(susp) if susp else "  (nothing suspended)")
+    # the unit's other unstudied cards would show up while studying the subdeck: suspend them for the sample
+    picked_ids = {cid for t, at, cid, q, g in chosen}
+    others = [str(cid) for cid, q in unit_unstudied if cid not in picked_ids and q != -1]
+    if others:
+        sfile = d / "frontier" / f"sample-{a.unit}-suspended.txt"
+        sfile.write_text("cid:" + ",".join(others) + "\n")
+        print(f"To study ONLY the sample, suspend the unit's {len(others)} other unstudied cards "
+              f"(Browse, paste, select all, Toggle Suspend Ctrl+J):")
+        print("  cid:" + ",".join(others))
+        print(f"Afterwards, unsuspend exactly those cards the same way (same search; they are all suspended by then). "
+              f"The search is also saved in {sfile}.")
     print("Study through this unit's subdeck only; flag red (Ctrl+1) = not worth my time, green (Ctrl+3) = glad it exists.")
     return 0
 

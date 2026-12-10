@@ -1,6 +1,6 @@
 # Rater brief (template, small tier)
 
-Used for the value frontier (`scripts/frontier.py`). Spawn one per unit after its cards are mapped and its skip reasons are final. Rating is done **separately from mapping and card writing** so that the ratings describe the knowledge, not the cards. Fill in every `<…>` placeholder: `<skill>`, `<deck>`, `<unit-id>`.
+Used for the value frontier (`scripts/frontier.py`). Spawn one per chapter (or ~300 cards; run the brief once per unit in it) after its cards are mapped and its skip reasons are final. Rating is done **separately from mapping and card writing** so that the ratings describe the knowledge, not the cards. Fill in every `<…>` placeholder: `<skill>`, `<deck>`, `<unit-id>`.
 
 ---
 
@@ -22,6 +22,6 @@ Anchors:
 
 **Rate every edge on its own merits.** Don't copy ratings from the edge's source claim by formula: a surprising "because" can matter more than the claim it explains. Use the whole scale. Before writing, check the distribution: claims of kind `argument`, `procedure`, `decision`, `theory` or `model` and `pitfall` or `heads_up` edges should be mostly 2–3 on exam or understanding, and proof bookkeeping and trivia mostly 0–1. Expect roughly a tenth of the items at 3 on some dimension and a tenth at 0–1 on all of them.
 
-**Validate before replying:** the line count equals the number of items you should rate, every ID exists, none is duplicated, and each line is one JSON object.
+**Validate before replying:** the line count equals the number of items you should rate, every ID exists, none is duplicated, and each line is one JSON object. Then run `python3 <skill>/scripts/deckkit.py <deck> validate --units <unit-id>` and fix every rating warning it lists (a carded claim or informative edge without a rating, a rating for an ID that doesn't exist). Write any helper script as a **uniquely named file** `<deck>/checks/rater-<unit-id>-<purpose>.py` never in a shared scratch folder: parallel agents overwrote each other's helpers, and one ran another chapter's script.
 
 **Reply in at most 3 lines, in this form:** `rated: <n>; exam 0/1/2/3: a/b/c/d; understanding …; forget_cost …; derivable …`.

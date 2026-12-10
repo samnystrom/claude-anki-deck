@@ -26,6 +26,9 @@ Each line is `id<TAB>prompt`. Cloze cards appear once per blank, as `guid#cN`, w
 >
 > Be strict about what matters. If you could only answer by guessing which procedure, example, step or convention the card means, say so in `assumed`. If a word on the front could mean several things, name it in `unclear`. But leave `assumed` empty when the only assumptions are standard notation or routine hypotheses that any student of the subject takes for granted (e.g. that a divisor is nonzero, or that a standard symbol has its usual meaning), but not when you had to guess which method, step or example is meant (e.g. "what lets you proceed?" with no procedure named). Before replying, check that your file has one line per input line. Reply with only three numbers: cards checked, cards with a non-empty `assumed` or `unclear`, and cards with non-empty `other_answers`.
 
+## Helper scripts
+Write any helper script as a **uniquely named file** `<deck>/checks/checker-<unit-id>-<purpose>.py`, never in a shared scratch folder: parallel agents overwrote each other's helpers. When one checker covers a chapter, name files by the chapter's first unit.
+
 ## Counting flags
 Count flags from the output file, not from the checker's reply. Small models misreport their own totals. On the §4.4 pilot, with this prompt, 10 of 74 cards were flagged and both deliberately planted ambiguous cards were caught.
 ```bash

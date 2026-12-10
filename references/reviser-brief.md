@@ -1,6 +1,6 @@
 # Reviser brief (template, small tier)
 
-Spawn one per unit after its blind check. **Send the same agent a message** for the re-check, because it keeps its context. If it can't be resumed, start a fresh agent with this brief plus its earlier `decisions.jsonl` as input. Fill in every `<…>` placeholder: `<skill>`, `<deck>`, `<unit-id>`.
+Spawn one per chapter (or ~300 cards; run the brief once per unit in it) after its blind check. **Send the same agent a message** for the re-check, because it keeps its context. If it can't be resumed, start a fresh agent with this brief plus its earlier `decisions.jsonl` as input. Fill in every `<…>` placeholder: `<skill>`, `<deck>`, `<unit-id>`.
 
 ---
 
@@ -28,7 +28,7 @@ You are revising the Anki cards for unit **`<unit-id>`** of the deck in `<deck>`
    ```
 6. The records of the flagged cards in `<deck>/cards/<unit-id>.jsonl` (look them up by guid), and the claims they test in `<deck>/graph/`.
 
-**User flags.** If `<deck>/checks/user-flags.jsonl` exists, its rows with role `ambiguous` or `unclear_answer` (for this unit) are **must-fix**: the user has told us these cards fail, so never dismiss them. An unclear answer usually needs a clearer `back`, an `extra` that explains it, or a split into two cards. Record each as a `fix` decision with the guid as `id`.
+**User flags.** If `<deck>/checks/user-flags.jsonl` exists, its rows with role `ambiguous`, `unclear_answer` or `giveaway` (for this unit) are **must-fix**: the user has told us these cards fail, so never dismiss them. A giveaway needs a front that no longer contains its answer. An unclear answer usually needs a clearer `back`, an `extra` that explains it, or a split into two cards. Record each as a `fix` decision with the guid as `id`.
 
 **Decide on every card that has a non-empty `assumed`, `unclear` or `other_answers`,** or whose `answer_type` differs from the record. Key each decision by the checker's id (`guid` or `guid#cN`) and append one line per card to `<deck>/checks/<unit-id>.decisions.jsonl`:
 `{"id": "...", "action": "fix" | "dismiss", "reason": "<one line>"}`
@@ -48,7 +48,11 @@ Keep fixes minimal and quick to read: a qualifier, a context cue or a type cue r
 
 **Then:**
 1. Write the bare guids of the cards you changed, one per line, to `<deck>/checks/<unit-id>.revised.txt`.
-2. Run `python3 <skill>/scripts/deckkit.py <deck> stamp --units <unit-id> --force-file <deck>/checks/<unit-id>.revised.txt`, then `lint --units <unit-id>`. Fix only the lint errors on cards you changed this round; ignore others (e.g. a verbatim check that needs `--source`).
+2. Run `python3 <skill>/scripts/deckkit.py <deck> stamp --units <unit-id> --force-file <deck>/checks/<unit-id>.revised.txt`, then `lint --units <unit-id>`. Also run `validate --units <unit-id>`. Fix only the lint and validate errors on cards you changed this round; ignore others (e.g. a verbatim check that needs `--source`).
+
+**Helper scripts.** Write any helper script as a **uniquely named file** `<deck>/checks/<role>-<unit-id>-<purpose>.py` (role: mapper, rater, writer, reviser, checker, builder, notes), never in a shared scratch folder: parallel agents overwrote each other's helpers, and one ran another chapter's script.
+
+**Confusable answers.** If `lint` reports a confusable-answer cluster that you judge harmless (the fronts tell the cards apart), don't rewrite it: append `{"cards": [<guids of the cluster>], "reason": "..."}` to `<deck>/checks/lint-dismissals.jsonl`. A cluster whose guids are a subset of a dismissed set is no longer reported.
 
 **One re-check, then stop.** The orchestrator blind-checks the revised cards once (`<unit-id>.blind2.jsonl`). When it messages you, decide on the cards still flagged and fix them exactly as above, then `stamp --force` and `lint` them. There is no third round: fixes from this second round are only linted.
 
