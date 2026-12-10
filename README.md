@@ -13,21 +13,19 @@ Ask an LLM to "make flashcards from this chapter" and you tend to get cards that
 
 > **Q:** What is Bayes' rule?
 >
-> **A:** If B₁, …, Bₙ form a partition of the outcome space and A is an event with P(A) > 0, then P(Bᵢ | A) = P(A | Bᵢ) P(Bᵢ) / [P(A | B₁) P(B₁) + ⋯ + P(A | Bₙ) P(Bₙ)]. The P(Bᵢ) are the prior probabilities, the P(A | Bᵢ) are the likelihoods, and the P(Bᵢ | A) are the posterior probabilities.
->
 > **A:** If $`B_1, \dots, B_n`$ form a partition of the outcome space and $A$ is an event with $P(A)>0$, then $`P(B_i|A) = \frac{P(A|B_i)P(B_i)}{P(A|B_1)P(B_1) + \cdots + P(A|B_n)P(B_n)}`$. The $`P(B_i)`$ are the prior probabilities, the $`P(A|B_i)`$ are the likelihoods, and the $`P(B_i|A)`$ are the posterior probabilities.
 
 It's correct, but it can't be reviewed in a few seconds, and it's hard to say whether you got it right.
 
 **After:** this skill splits the same material into short cards, each testing one idea. These come from a deck it built from a probability textbook:
 
-| Prompt | Answer | Kind |
-|---|---|---|
-| Bayes' rule goal: the posteriors are expressed in terms of which two inputs? | The priors and the likelihoods. | Theorem |
-| Rare disease, reliable test: why can a positive result still leave the disease unlikely? (reason) | Low prior (base rate): false positives from the many healthy people are comparable in number to true positives from the few diseased. | Intuition |
-| Bayes-type problem with no stated prior: answering with equal likelihood of each first-stage result silently assumes what? | That every first-stage result was equally likely a priori. | Pitfall |
-| Sequential updating with Bayes' rule: what serves as the prior for the next observation? | The posterior from the previous observation. | Procedure |
-| Bayes' rule: which reduced versions of the priors and likelihoods are sufficient? (odds form) | Only the prior odds ratios and the likelihood ratios. | Connection |
+| Prompt | Answer |
+|---|---|
+| Bayes' rule goal: the posteriors are expressed in terms of which two inputs? | The priors and the likelihoods. |
+| Rare disease, reliable test: why can a positive result still leave the disease unlikely? (reason) | Low prior (base rate): false positives from the many healthy people are comparable in number to true positives from the few diseased. |
+| Bayes-type problem with no stated prior: answering with equal likelihood of each first-stage result silently assumes what? | That every first-stage result was equally likely a priori. |
+| Sequential updating with Bayes' rule: what serves as the prior for the next observation? | The posterior from the previous observation. |
+| Bayes' rule: which reduced versions of the priors and likelihoods are sufficient? (odds form) | Only the prior odds ratios and the likelihood ratios. |
 
 Each one reads in a few seconds. Some go beyond the text: procedures the book leaves implicit, and connections between sections.
 
