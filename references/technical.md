@@ -3,7 +3,7 @@
 Load this when the source relies on notation or diagrams: formulas, equations, reaction schemes, structures, circuits. Use the **subject's own notation**, in the form the source uses.
 
 ## Extraction
-- PDF text extraction garbles notation: integral signs come out as `�`, and fractions, subscripts, charges and spacing are lost. For such pages or scans, use the **note-taking stage** (`notes-brief.md`): a small-tier agent renders every page and writes structured notes with exact LaTeX, so the graph builder reads text, not images. Render command: `mutool draw -q -r 110 -o <deck>/source/img/p<N>.png <pdf> <N>`. 110 dpi is legible and cheap.
+- PDF text extraction garbles notation: integral signs come out as `�`, and fractions, subscripts, charges and spacing are lost. Use the note-taking stage for such pages (SKILL.md stage 1).
 - Check that a formula on a card matches the rendered page exactly: signs, constants, orientation conventions, hypotheses, charges and states.
 
 ## Notation in Anki (MathJax)
@@ -30,10 +30,10 @@ Decide notation once, follow the source's own conventions, put it in `convention
 Watch for one symbol meaning two things across units, e.g. \(\vec T\) as both a unit tangent and a change-of-variables map.
 
 ## Answer-type cues matter more here
-In formula-heavy units most answers are formulas, so a card wanting a **term**, a **condition**, a **direction** or a **sign** must say so on the front: "(term)", "(sign)", "(2 conditions)". `deckkit lint` warns when a term, name, condition, number, direction, method or reason card has neither a cue word nor a parenthetical cue on its front.
+In formula-heavy units most answers are formulas, so a card wanting a **term**, a **condition**, a **direction** or a **sign** must say so on the front: "(term)", "(sign)", "(2 conditions)".
 
 ## Confusable answers
-Formula units produce families of answers built from the same symbols (\(M\,dx+N\,dy\) vs. \(-N\,dx+M\,dy\), \(N_x-M_y\) vs. \(M_x+N_y\)). Carded separately, they interfere: the learner can't keep track of which belongs to which prompt. In one vector-calculus unit, 23 of 102 cards were like this, yet the knowledge was two canonical pairs (circulation; flux/divergence). Card the canonical forms with the meaning in the answer ("\(N_x-M_y\), the scalar curl"), card the **generator rule** for the variants (rotate \((dx,dy)\) to \((dy,-dx)\)) and skip the variants, and add a discrimination card for the pair. `deckkit lint` warns on clusters.
+Formula units produce families of answers built from the same symbols; follow SKILL.md wording rule 9. In one vector-calculus unit, 23 of 102 cards were like this, yet the knowledge was two canonical pairs (circulation; flux/divergence).
 
 ## Mapping to the claim graph
 - **Theorem or law → `argument`.** Each hypothesis is a premise, with `requires` edges to the hypothesis claims; the result is the conclusion. Cards: the conclusion; each hypothesis (cloze list, fixed order); "why is hypothesis H needed?"

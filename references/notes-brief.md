@@ -2,7 +2,7 @@
 
 Spawn one per unit when the source is a scan, has noisy OCR, or is math-heavy, so the graph builder can read text instead of page images.
 
-The note-taker writes **faithful structured notes**, not a verbatim copy. The deck needs the *content*: every definition, statement, condition, formula, procedure and named result, with its page. It doesn't need the author's prose, so notes lose nothing the deck uses, and they're easier for the graph builder to factor. If an agent still declines, skip this stage and let the graph builder read the rendered pages directly. Fill in every `<…>` placeholder: `<book or source>`, `<first>`, `<last>`, `<source pdf>`, `<deck>`, `<unit-id>`.
+If an agent declines, skip this stage and let the graph builder read the rendered pages. Fill in every `<…>` placeholder: `<book or source>`, `<first>`, `<last>`, `<source pdf>`, `<deck>`, `<unit-id>`.
 
 ---
 

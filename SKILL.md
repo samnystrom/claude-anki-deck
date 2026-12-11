@@ -1,6 +1,6 @@
 ---
 name: anki-deck
-description: Build, extend, or revise high-quality Anki / spaced-repetition flashcard decks from any source (textbook chapters, lecture slides, papers, articles, notes) using Andy Matuschak's prompt-writing principles, a persistent claim graph, parallel writer subagents, a blind ambiguity check, and bundled lint/coverage/build scripts that produce an importable .apkg while preserving review history. Use this whenever the user wants flashcards, Anki cards, SRS or spaced-repetition prompts, wants to turn reading or lecture material into review cards, or wants to fix, shorten, re-tag, or extend an existing deck — even if they never say "Anki".
+description: Build, extend, or revise Anki / spaced-repetition flashcard decks from any source (textbook chapters, lecture slides, papers, articles, notes), producing an importable .apkg that preserves review history. Use this whenever the user wants flashcards, Anki cards, SRS or spaced-repetition prompts, wants to turn reading or lecture material into review cards, or wants to fix, shorten, re-tag, or extend an existing deck — even if they never say "Anki".
 ---
 
 # Anki decks from any source
@@ -42,7 +42,7 @@ The skill uses three abstract tiers. At setup, ask the user which concrete model
 |---|---|---|
 | **large** | the top-level orchestrator: graph review, talking to the user | Opus |
 | **medium** | graph builders, card writers | Sonnet |
-| **small** | note-takers, blind checkers, revisers, mappers, raters, delegated reviews and bulk checks | Haiku |
+| **small** | note-takers, blind checkers, revisers, mappers, raters, delegated reviews, bulk checks and migrations | Haiku |
 
 The Agent tool's `model` argument takes `opus`, `sonnet` or `haiku`: pass the one recorded for the tier. A **bulk check** is any check that needs reading more than about 10 items.
 
@@ -59,10 +59,7 @@ Every other role is narrow, mechanical, or checked downstream:
 **Escalate on evidence:** if a small-tier role underperforms on the pilot unit, promote that role to medium for the rest of the deck, and note it in `conventions.md`.
 
 ## Token discipline (applies to every agent)
-Input tokens are the main cost, and they're spent by whoever *reads*. **Volume flows down the tiers:**
-- **Small tier:** high-volume work, and any judgment that's narrow or checked downstream. Notes, blind checks, revising, mapping, rating, delegated reviews, bulk checks and migrations.
-- **Medium tier:** only graph building and card writing (see *Model tiers*).
-- **Large tier (the orchestrator):** coordination, talking to the user, and judgment on *small samples*. It never does bulk work, and never re-checks bulk work by reading it.
+Input tokens are the main cost, and they're spent by whoever *reads*, so **volume flows down the tiers** (see *Model tiers*). The orchestrator coordinates, talks to the user and judges *small samples*. It never does bulk work, and never re-checks bulk work by reading it.
 
 Rules:
 1. **The orchestrator reads only compact output:**
@@ -72,7 +69,7 @@ Rules:
    - at most about 10 sampled items per unit per stage.
 
    It never reads source pages, full card files, raw graph JSON or check logs. The two exceptions are skimming one source page in stage 1 and reading the pilot's ~10 sample cards in stage 4. If a bulk check seems necessary, it delegates it to a small-tier agent with a checklist and reads that agent's summary.
-2. **Verify with scripts, not by re-reading.** `lint`, `coverage`, `graph` and `validate` are the acceptance test. Don't redo an agent's work to confirm it. Counts from grep or other heuristics are **upper bounds** (an estimate of ~125 fixes turned out to be 45): brief the agent with the heuristic, but let it judge each case.
+2. **Verify with scripts, not by re-reading.** `lint`, `coverage`, `graph` and `validate` are the acceptance test, not an agent's own summary. Don't redo an agent's work to confirm it. Counts from grep or other heuristics are **upper bounds**: brief the agent with the heuristic, but let it judge each case.
 3. **Each agent reads only what its role needs.**
    - Briefs name the exact files and sections, e.g. `sed -n '/^## 4\./,/^## 5\./p' SKILL.md` instead of the whole file.
    - Pass paths, never pasted file contents.
@@ -94,8 +91,6 @@ Rules:
 | 6 | Verify and build | top level | `build/<title>.apkg` |
 | 7 | Tier by value, after the user reviews a sample | **rater** (small), then top level and the user | `tier` on every card |
 
-The top level orchestrates. Under token discipline it reads only compact output, never bulk content.
-
 ## Deck folder
 
 ```
@@ -115,7 +110,7 @@ Templates for `deck.json` and `conventions.md` are in `references/templates.md`.
 - **Unit IDs** are short and stable, e.g. `s4.4` or `lec07`. Claim IDs are `<unit>.c<n>`.
 - **The `units` map** gives each unit its subdeck path *below* the title; the build prefixes the title.
 - **The graph is permanent.** It's what you revise against later, so keep it accurate even for claims that get no card. Claim IDs are never renumbered. To remove a claim, mark it `"retired": true`.
-- **The scripts** are run as `python3 <skill>/scripts/deckkit.py <deck> <command>`. The commands are `graph`, `cards`, `stamp`, `lint`, `coverage`, `validate`, `fronts` and `build`, plus `snapshot` (no deck argument). Parallel agents pass `--units <unit-id>` to `stamp`, `lint`, `coverage` and `validate`, so that each touches only its own unit. Agents write any helper script as a **uniquely named file** `<deck>/checks/<role>-<unit-id>-<purpose>.py`, never in a shared scratch folder (parallel agents overwrote each other's helpers). If `pip` is blocked, install `genanki` any other way that works, or ask the user.
+- **The scripts** are run as `python3 <skill>/scripts/deckkit.py <deck> <command>`. The commands are `graph`, `cards`, `stamp`, `lint`, `coverage`, `validate`, `fronts` and `build`, plus `snapshot` (no deck argument). Parallel agents pass `--units <unit-id>` to `stamp`, `lint`, `coverage` and `validate`, so that each touches only its own unit. Agents write any helper script as a **uniquely named file** `<deck>/checks/<role>-<unit-id>-<purpose>.py`, never in a shared scratch folder (parallel agents collide). If `pip` is blocked, install `genanki` any other way that works, or ask the user.
 
 ## 1. Setup, extract, take notes (top level)
 
@@ -123,7 +118,7 @@ Ask the user:
 1. **Source and units.** What material, split into which units? Default: one lecture or section per unit, split if it runs over about 25 pages or 40 slides. Each unit becomes a subdeck.
 2. **Assumed background and mode.** What does the learner already know? That material is skipped as known. Is this **first learning** or **review**? Review allows terser fronts with less explanation, but **never less coverage**.
 3. **Purpose.** Exam performance, deep understanding, or both? This affects which claims earn cards.
-4. **Deck name and folder, and whether a deck already exists.** Default folder: `<deck-name>` (lowercase, hyphenated) in the current working directory. If a deck exists, follow *Revising an existing deck* below.
+4. **Deck name and folder, and whether a deck already exists.** Default folder: `<deck-name>` (lowercase, hyphenated) in the current working directory. If a deck exists, follow *Adopting and revising an existing deck* below.
 5. **Scope defaults.** Confirm or change these:
    - No cards about specific worked examples. Card the general procedures and patterns the examples illustrate.
    - **Named or reusable results** that happen to appear inside an example are facts and get cards.
@@ -144,13 +139,7 @@ Don't read the source into your own context. Skim one page to confirm extraction
 
 ## 2. Build the claim graph (graph builders, medium tier)
 
-Spawn one **graph builder** per unit, all in parallel, with `references/graph-brief.md`. Each one:
-- restates its unit as **atomic claims**: one subject, one relation, one object. Anything that needs "and" or a semicolon, or says what something "indicates" without saying about what, gets split.
-- gives each a kind: `definition`, `fact`, `argument`, `counterargument`, `model`, `theory`, `procedure`, `step` or `decision`.
-- links them with typed edges.
-- marks claims and edges **inferred** (`"src": "inferred"`) only if they're **not accessible from the source alone, or would take real effort to derive from it**. Things a reader would trivially infer get the page citation instead. The build tags cards that test inferred items `beyond-source`.
-
-It writes no cards. `references/graph-schema.md` defines everything (including *hub*: a claim many edges point at; and *basis*: a hash of the tested claim's text, which `stamp` records and `coverage` compares to detect stale cards).
+Spawn one **graph builder** per unit, all in parallel, with `references/graph-brief.md`. Each restates its unit as **atomic claims** (one subject, one relation, one object) with kinds and typed edges, and marks items **inferred** only under the inferred standard (`references/graph-schema.md` §1). It writes no cards.
 
 ## 3. Review the graph and check in (top level, with the user)
 
@@ -173,7 +162,7 @@ Review each unit with `deckkit graph --units <u> --flagged`. It shows only the s
 - the cross-unit connections,
 - any open questions.
 
-When the graph was built from the cards alone (`"src": "cards"` or `"inferred"`, see *Adopting*), the summary is a **topic outline**: the claims a complete treatment would include. The user approves it **before any gap card is written**.
+When the graph was built from the cards alone (`"src": "cards"` or `"inferred"`, see `references/adopting.md`), the summary is a **topic outline**: the claims a complete treatment would include. The user approves it **before any gap card is written**.
 
 Apply their changes. A wrong graph makes a wrong deck, and fixing it here is cheap.
 
@@ -270,14 +259,7 @@ Send substantial fixes to a subagent: medium tier for rewriting cards, small tie
 python3 -m venv <deck>/.venv && <deck>/.venv/bin/pip install genanki   # once
 <deck>/.venv/bin/python <skill>/scripts/deckkit.py <deck> build          # → <deck>/build/<title>.apkg
 ```
-The build:
-- sanitizes HTML (a raw `<` inside math or prose would otherwise be parsed as a tag),
-- derives tags from the unit, the claim kind or edge relation, and the answer type,
-- adds `beyond-source` to cards testing inferred items,
-- gives every note its permanent `guid`,
-- packs the images cards reference from `media/` into the `.apkg`.
-
-Tell the user how to import: File → Import, with **Update notes: If newer**.
+The build sanitizes HTML, derives tags (unit, kind or relation, answer type, `beyond-source`) and packs referenced `media/` images. Tell the user how to import: File → Import, with **Update notes: If newer**.
 
 ## 7. Tier by value (after the user has reviewed a sample)
 Coverage against review time is a curved Pareto frontier. Guessing during writing where to stop is unreliable, so the default is: **write cards for full coverage, let the user review a sample, then choose the core/extra/cut boundaries from data.**
@@ -298,21 +280,7 @@ Tiers are applied by **suspending** cards in Anki, so nothing is deleted, and bo
    - The user studies them **through that unit's subdeck only**, because mixing in other topics inflates the timings.
    - **When the sample is drawn, agree the flag colours and their roles with the user** (low value, high value, `ambiguous`, `unclear_answer`, `giveaway`) and record them in `deck.json` `"flags"` (`references/templates.md`). Defaults: red = low value ("not worth my time"), green = high value ("glad this exists").
    - Timing data is usable after the first pass. FSRS difficulty firms up over one to two weeks.
-3. **Calibrate and plot.** On a fresh snapshot of the collection, run `frontier.py calibrate`, then `frontier.py build`.
-   - **Cost** = expected reviews over the horizon, from a Monte Carlo FSRS simulation with the user's own parameters and each card's difficulty, × the user's seconds per review (first exposure, success, failure).
-
-     Horizons run from 1 day to 5 years. All cards are assumed introduced within the horizon, evenly spread (new-card limit = cards ÷ days). A card's first-day cost is the user's measured number of introduction-day reviews (learning steps; more after an Again than a Good) × their median learning-step time. Later costs are the FSRS reviews inside the horizon, each lapse adding the measured same-day relearning reviews.
-
-     Difficulty is the card's own FSRS value if it has one, otherwise predicted from similar cards. After a brevity pass, card length barely affects time; failures dominate cost.
-   - **Value** of an item = (need/3) × (forget_cost/3), separately for exam and for understanding. It's then adjusted:
-     - × (1 + β·centrality), where centrality comes from how many claims use or require the item,
-     - × (1 − δ·derivable/3), only when the items it derives from are already covered,
-     - the k-th card on the same item adds only α^k of its value.
-
-     The flags calibrate α, β and δ.
-   - **Two frontiers.** Cards are ordered greedily by marginal value per second. The **core** boundary is read from the **exam-value** curve and the **extra** boundary from the **total-value** curve.
-   - The output is an interactive page: value coverage against minutes per day, a horizon selector, draggable core and extra boundaries, and the cards just inside and outside each boundary.
-   - Only the **value** roles (`low_value`, `high_value`) feed calibration. If the user has no high-value flag, unflagged counts as good.
+3. **Calibrate and plot.** On a fresh snapshot of the collection, run `frontier.py calibrate`, then `frontier.py build`. The output is an interactive page: value coverage against minutes per day, a horizon selector, and draggable core and extra boundaries. Read `references/frontier.md` before explaining the chart or how it is computed.
    - Flags the user has marked **ambiguous**, **unclear_answer** or **giveaway** (the prompt gives the answer away) say the card fails. Run `frontier.py flags --deck <deck> --anki <snapshot>`; it writes `checks/user-flags.jsonl`, and those cards go to the reviser as **must-fix** (`references/reviser-brief.md`).
 4. **Apply.** `frontier.py apply` writes the tiers the user exports. Then rebuild. The build tags tiers as `tier::…`, and the user suspends the tiers they don't want.
 
@@ -320,23 +288,10 @@ Tiers are applied by **suspending** cards in Anki, so nothing is deleted, and bo
 - **Briefs are self-contained.** Subagents start cold, so give them paths to everything: the skill's references, `deck.json`, `conventions.md`, the relevant graph and source files.
 - **Placeholders.** Fill in every `<…>` placeholder in a brief's header, and keep or delete each line marked *(if …)*.
 - **Waiting.** Background subagents notify you when they finish, so don't poll or loop on their output files. **Handle notices in batches:** each notice is a full orchestrator turn (in a 201-agent run the orchestrator was 39% of the cost). While a stage's agents run, don't act on each notice; wait until they're all done, then validate once with scripts. If an agent dies on a network or API error, check what it wrote to disk and relaunch it; every stage is re-runnable.
-- **Validate outputs with the scripts**, not with an agent's own summary.
 - **When this skill runs inside a subagent**, the user check-ins (the stage 1 questions, the stage 3 graph review, the stage 4 pilot) go back to the caller: stop, return what you would have shown the user, and wait to be resumed.
 
 ## Adopting and revising an existing deck
-Use this when the deck already exists, whether the skill built it or not. Its cards already carry review history, so **the history rules below apply from the first step.**
-
-1. **Sync from Anki first, every time.** The user may have edited cards in Anki since the last build, and a build from stale files would overwrite those edits. Ask the user for their Anki **profile**, the **root deck** name and where to keep the deck folder (default as in stage 1), and take a **snapshot**: `python3 <skill>/scripts/deckkit.py snapshot --profile ~/.local/share/Anki2/<profile> --out <file>`. It uses sqlite's backup API, which includes the WAL, so it is correct even while Anki is open. Never copy `collection.anki2` by hand.
-   - **First adoption:** `deckkit.py <deck> import --anki <snapshot> --root "<Deck name>"` (`--units-at-depth N` cuts unit paths at depth N below the root; the default is one unit per leaf subdeck; `--force` overwrites existing `cards/` files, so use it only on purpose). This creates `deck.json`, `cards/<unit>.jsonl` (one unit per subdeck) and `notetypes.json`. The original note types are preserved, so the rebuilt notes update in place.
-   - **Later revisions:** `import --sync` merges Anki's current text into the card files by guid. It keeps `tests`, `answer_type`, `tier` and the rest, and reports notes that are new in Anki or have gone missing.
-2. **Source.** Extract it, or have notes taken, as in stage 1; of the stage 1 questions, ask only background and mode, purpose, scope and models. If there is no source, the graph builder works from the cards plus general knowledge of the subject and proposes the claims a complete treatment would include (`"src": "cards"` or `"inferred"`; `graph-brief.md`, *cards as source*).
-3. **Graph** (stage 2), then **review** with the user (stage 3). Without a source, the user approves the topic outline before any gap card is written.
-4. **Map** the existing cards onto the graph with a small-tier mapper (`references/mapper-brief.md`). This adds `tests` and `answer_type`, and reports **coverage gaps** and cards that test nothing worth knowing.
-5. **Blind check and revise the existing cards** (stage 5). The usual problems in a legacy deck are ambiguity and unfactored cards.
-6. **Fill the gaps.** A card writer (stage 4) writes cards only for the gaps the user wants filled, and adds `skip` reasons for the rest.
-7. `stamp`, `lint`, `coverage` and `build`. Then the user imports with **Update notes: If newer**, and deletes anything tagged `DELETE_ME`.
-
-For later revisions, start with the **graph**: update claims, retire ones that no longer hold, run `coverage` for stale and uncovered items, and rewrite only what it flags.
+Use this when the deck already exists, whether the skill built it or not. Read `references/adopting.md` before doing anything: it syncs from Anki first (a build from stale files would overwrite the user's edits), then graphs, maps, checks and gap-fills the deck. Its cards already carry review history, so the rules below apply from the first step.
 
 **Rules that protect the user's review history.** These apply once a card has been built or imported. Before the first build, nothing has history, so lines may simply be removed. Anki matches notes by `guid`; a note that loses its guid comes back as a brand-new card with no history.
 - Never change or remove a card's `guid`. Never change its `type` (basic ↔ cloze) or its `notetype`.
@@ -346,10 +301,12 @@ For later revisions, start with the **graph**: update claims, retire ones that n
 - Before any bulk change to an existing deck, show the user a handful of before/after pairs and wait for approval.
 
 ## References
-- `references/graph-schema.md`: **read before building or reviewing any graph.** Record formats, kinds, edges, the inferred standard, procedure factoring, cross-unit edges, card patterns, answer types.
-- `references/principles.md`: a distilled checklist of Matuschak's principles, with the points that matter most for AI-written cards marked. Give it to every card writer and reviser.
+- `references/graph-schema.md`: **read before building or reviewing any graph.** Records, kinds, edges, the inferred standard, procedure factoring, card patterns, answer types.
+- `references/principles.md`: Matuschak's principles as a checklist. Give it to every card writer and reviser.
+- `references/adopting.md`: the procedure for an existing deck.
+- `references/frontier.md`: how stage 7 computes cost, value and the frontiers.
 - `references/notes-brief.md`, `graph-brief.md`, `card-brief.md`, `reviser-brief.md`, `mapper-brief.md`, `rater-brief.md`: prompt templates for the subagents.
 - `references/blind-check.md`: the checker prompt.
 - `references/templates.md`: skeletons for `deck.json` and `conventions.md`.
-- `references/technical.md`: **load only for sources with notation or diagrams** (math, physics, chemistry, …). MathJax and `\ce{}`, notation conventions, images for diagrams, theorem and formula card patterns.
-- `references/matuschak-prompts.md`: Andy Matuschak's full article "How to write good prompts" (CC BY-NC 4.0). Optional. Load it when a judgment call isn't settled by the checklist.
+- `references/technical.md`: **load only for sources with notation or diagrams.** MathJax and `\ce{}`, notation, images, theorem and formula patterns.
+- `references/matuschak-prompts.md`: Matuschak's full article (CC BY-NC 4.0). Load it only when the checklist doesn't settle a judgment call.

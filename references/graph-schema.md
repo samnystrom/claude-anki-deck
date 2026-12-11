@@ -49,12 +49,7 @@ The graph records *what the deck knows*. Cards record *how each piece is asked*.
 | `step` | One action within a procedure, reduced to its keyword | usually tested through its edges (conditions, whys, pitfalls) rather than on its own |
 | `decision` | A branch point inside a procedure | "what decides at D?"; one card per branch |
 
-**Conceptual lenses for hub claims.** Central claims deserve several angles. See principles 20–25.
-- attributes: always, sometimes or never true
-- similarities and differences with neighbors
-- parts and wholes
-- causes and effects
-- significance
+**Conceptual lenses for hub claims.** Central claims deserve several angles: see principles 17–22.
 
 ## 3. Edges and their card patterns
 An edge is identified as `src>rel>dst`, e.g. `geo1.c3>contrasts>geo1.c4`. A card tests an edge by putting that ID in `tests`. **An edge earns a card only when it carries information neither endpoint card gives.**

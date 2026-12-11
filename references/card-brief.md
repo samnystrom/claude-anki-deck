@@ -11,7 +11,7 @@ You are writing the Anki cards for unit **`<unit-id>` (<unit title>)** of the de
 **Read first:**
 1. Only section 4 of `<skill>/SKILL.md` (selection rules, card record, wording rules, examples): `sed -n '/^## 4\./,/^## 5\./p' <skill>/SKILL.md`.
 2. `<skill>/references/graph-schema.md`, sections 2–6 including 5b (card patterns per kind and edge, the `applies_when` trap, cross-unit edges, the card record): `sed -n '/^## 2\./,/^## 7\./p' <skill>/references/graph-schema.md`.
-3. `<skill>/references/principles.md`. Points 4 and 5 (focused, precise) and 25 (several angles on central concepts) matter most.
+3. `<skill>/references/principles.md`. Points 1 and 2 (focused, precise) and 22 (several angles on central concepts) matter most.
 4. `<deck>/deck.json` and `<deck>/conventions.md`, especially the card-style decisions.
 5. *(if technical)* `<skill>/references/technical.md`, including how to put diagrams on cards as images.
 6. Your graph: `python3 <skill>/scripts/deckkit.py <deck> graph --units <unit-id> --full`. For a cross-unit edge, look up the target's text with `python3 <skill>/scripts/deckkit.py <deck> graph --units <other-unit> --full | grep <id>`; don't read whole files. Their cards belong in **your** file.
@@ -23,14 +23,14 @@ You are writing the Anki cards for unit **`<unit-id>` (<unit title>)** of the de
    - The **front** must make the asked-for aspect and the answer type obvious on its own, with no reliance on an example, a figure or a neighboring card.
    - The **back** holds the core answer only. Any explanation goes in `extra`.
    - Don't add a `beyond-source` tag; the build derives it.
-   - Generate the file with a Python script so JSON and LaTeX escaping come out right. Write any helper script as a **uniquely named file** `<deck>/checks/writer-<unit-id>-<purpose>.py` never in a shared scratch folder: parallel agents overwrote each other's helpers, and one ran another chapter's script.
+   - Generate the file with a Python script so JSON and LaTeX escaping come out right. Write any helper script as a **uniquely named file** `<deck>/checks/writer-<unit-id>-<purpose>.py`, never in a shared scratch folder (parallel agents collide).
 3. **Self-check.** Read your full card list as a learner meeting each card cold. Check each card for:
    - redundancy (can it be answered from another card?),
    - two-part fronts or answers,
    - vague words,
    - yes/no phrasing,
    - answer types that aren't signaled,
-   - answers that are near-identical symbol strings to another card's (anchor each to its meaning, card the canonical form plus the generator rule, add a discrimination card),
+   - answers that are near-identical symbol strings to another card's (wording rule 9),
    - context the card assumes but doesn't state.
 
    Fix what you find.
