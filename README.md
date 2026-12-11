@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logos/banner-dark.svg">
-  <img src="logos/banner.svg" alt="/anki-deck: Any source in, a lean deck out." width="100%">
+  <img src="logos/banner.svg" alt="/anki-deck: Generate high-quality Anki decks from textbooks, slides, or notes." width="100%">
 </picture>
 
 A skill for [Claude Code](https://claude.com/claude-code): instructions and scripts that Claude follows when you ask it for flashcards. It turns textbooks, lecture slides, papers and notes into Anki decks. It can also take over a deck you already have and clean it up, without losing your review history.
